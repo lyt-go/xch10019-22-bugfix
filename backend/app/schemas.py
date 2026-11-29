@@ -29,3 +29,5 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    # 动作附带的业务上下文（如放归计划、经办人、核对个体），由领域服务自行解释。
+    context: dict[str, Any] = Field(default_factory=dict)

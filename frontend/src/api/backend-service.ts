@@ -1,6 +1,14 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type {
+  ActionResult,
+  Eligibility,
+  EntryRow,
+  OverviewResult,
+  PageResult,
+  ReleaseTodo,
+  TodoReview,
+} from '@/data/types'
 
 export { moduleMeta }
 
@@ -38,11 +46,48 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  context: Record<string, string> = {},
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, context }),
   })
+  return await response.json()
+}
+
+/** 救护记录：读取全部放归待办（每个档案至多一条）。 */
+export async function listReleaseTodos(): Promise<{ items: ReleaseTodo[]; total: number }> {
+  const response = await request('/api/rescue_record/release-todos')
+  if (!response.ok) throw new Error('放归待办读取失败')
+  return await response.json()
+}
+
+/** 救护记录：值守人员打开待办时回查能否接续、是否已有回访资格。 */
+export async function reviewReleaseTodo(todoNo: string): Promise<TodoReview> {
+  const response = await request(`/api/rescue_record/release-todos/${todoNo}/review`)
+  if (!response.ok) throw new Error('待办回查失败')
+  return await response.json()
+}
+
+/** 救护记录：接续待办完成放归，生效前服务端会再次回查康复与个体。 */
+export async function processReleaseTodo(
+  todoNo: string,
+  context: Record<string, string>,
+): Promise<ActionResult> {
+  const response = await request(`/api/rescue_record/release-todos/${todoNo}/process`, {
+    method: 'POST',
+    body: JSON.stringify(context),
+  })
+  return await response.json()
+}
+
+/** 行为观测工作台：登记放归后跟踪前核对救护个体的成功放归回执。 */
+export async function checkFollowUpEligibility(subject: string): Promise<Eligibility> {
+  const response = await request('/api/rescue_record/follow-up-eligibility', {
+    method: 'POST',
+    body: JSON.stringify({ subject }),
+  })
+  if (!response.ok) throw new Error('回访资格核对失败')
   return await response.json()
 }
 
